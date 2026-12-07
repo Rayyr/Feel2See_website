@@ -1,0 +1,16 @@
+# Render Blueprint: Render reads this file and creates the website for you.
+services:
+  - type: web
+    name: feel2see
+    runtime: python
+    plan: free
+    rootDir: server
+    buildCommand: pip install -r requirements.txt
+    # ONE worker: pictures and jobs are kept in this process's memory
+    startCommand: gunicorn app:app --workers 1 --threads 8 --timeout 120 --bind 0.0.0.0:$PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: AGENT_TOKEN
+        sync: false   # Render asks you for it; use the same value in the ESP32

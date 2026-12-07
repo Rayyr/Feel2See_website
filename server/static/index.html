@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feel2See</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E6EAEE; --panel:#F6F8FA; --ink:#17222E; --muted:#5B6876; --line:#C9D1D9;
+  --accent:#1F5FD1; --accent-ink:#FFFFFF; --socket:#B8C2CC; --pin-low:#DCE2E8; --pin-high:#1F5FD1;
+  --code-bg:#FFFFFF; --code-num:#0E7A6B; --code-kw:#1F5FD1; --code-com:#7A8794; --danger:#B42318;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11171D; --panel:#1A222B; --ink:#E4EAF0; --muted:#9AA7B4; --line:#2C3743;
+    --accent:#6C9CFF; --accent-ink:#0B1220; --socket:#0A0F14; --pin-low:#26313C; --pin-high:#6C9CFF;
+    --code-bg:#0E141A; --code-num:#5FD1BE; --code-kw:#8DB3FF; --code-com:#6D7B88; --danger:#FF8A80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11171D; --panel:#1A222B; --ink:#E4EAF0; --muted:#9AA7B4; --line:#2C3743;
+  --accent:#6C9CFF; --accent-ink:#0B1220; --socket:#0A0F14; --pin-low:#26313C; --pin-high:#6C9CFF;
+  --code-bg:#0E141A; --code-num:#5FD1BE; --code-kw:#8DB3FF; --code-com:#6D7B88; --danger:#FF8A80;
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0; background:var(--bg); color:var(--ink); font-family:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif; font-size:16px; line-height:1.5}
+.wrap{max-width:1240px; margin:0 auto; padding:28px 20px 48px}
+header.top{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:24px}
+.brand{display:flex; align-items:center; gap:14px}
+.brand-mark{display:grid; grid-template-columns:repeat(3,9px); gap:4px}
+.brand-mark span{width:9px; height:9px; border-radius:50%; background:var(--socket)}
+.brand-mark span.on{background:var(--accent)}
+h1{font-size:1.75rem; line-height:1.15; margin:0; letter-spacing:-0.01em}
+.sub{margin:2px 0 0; color:var(--muted); font-size:.95rem}
+.layout{display:grid; grid-template-columns:330px minmax(0,1fr); gap:20px; align-items:start}
+@media (max-width:900px){ .layout{grid-template-columns:1fr} }
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px}
+.panel + .panel{margin-top:16px}
+h2{font-size:1.05rem; margin:0 0 12px}
+.tabs{display:grid; grid-template-columns:1fr 1fr; background:var(--bg); border-radius:10px; padding:4px; margin-bottom:14px}
+.tabs button{border:0; background:transparent; color:var(--muted); font:inherit; font-weight:700; padding:8px; border-radius:7px; cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--panel); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.drop{display:block; border:2px dashed var(--line); border-radius:12px; padding:20px 14px; text-align:center; cursor:pointer; color:var(--muted)}
+.drop:hover,.drop.over{border-color:var(--accent); background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.drop strong{color:var(--ink); display:block; margin-bottom:2px}
+.thumb{margin-top:12px; display:none; align-items:center; gap:10px}
+.thumb img{width:56px; height:56px; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:#fff}
+.thumb .name{font-size:.9rem; word-break:break-all}
+.drawbox{display:none}
+.drawbox canvas{width:100%; height:auto; display:block; background:#fff; touch-action:none; cursor:crosshair; image-rendering:pixelated; image-rendering:crisp-edges}
+.canvaswrap{position:relative; border-radius:10px; border:1px solid var(--line); overflow:hidden; background:#fff}
+.pingrid{position:absolute; inset:0; pointer-events:none; background-image:linear-gradient(to right, rgba(31,95,209,.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(31,95,209,.18) 1px, transparent 1px)}
+.drawtools{display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap}
+.tools{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:10px}
+.tool{display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 4px; border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--ink); font:inherit; font-size:.78rem; cursor:pointer}
+.tool svg{width:20px; height:20px}
+.tool:hover{border-color:var(--accent)}
+.tool[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:700}
+.sizerow{display:flex; align-items:center; gap:10px}
+.sizerow input{flex:1}
+.sizedot{width:40px; height:40px; flex:none; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:8px; background:#fff}
+.sizedot span{display:block; border-radius:50%; background:#000}
+.field{margin-bottom:14px}
+.field:last-child{margin-bottom:0}
+.field label,.lbl{display:block; font-weight:700; font-size:.92rem; margin-bottom:5px}
+.hint{color:var(--muted); font-size:.85rem; margin-top:4px}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+input[type=number],input[type=text]{width:100%; font:inherit; color:var(--ink); background:var(--code-bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px}
+input[type=range]{width:100%; accent-color:var(--accent)}
+.seg{display:flex; border:1px solid var(--line); border-radius:9px; overflow:hidden}
+.seg button{flex:1; border:0; background:transparent; color:var(--ink); font:inherit; padding:7px 6px; cursor:pointer; font-size:.92rem}
+.seg button + button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); font-weight:700}
+.check{display:flex; gap:10px; align-items:flex-start; cursor:pointer; margin-bottom:10px; font-size:.95rem}
+.check input{margin-top:4px; accent-color:var(--accent); width:16px; height:16px}
+.check small{display:block; color:var(--muted)}
+.btn{font:inherit; font-weight:700; border-radius:9px; padding:9px 14px; cursor:pointer; border:1px solid var(--line); background:var(--panel); color:var(--ink); text-decoration:none; display:inline-block}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+.btn.small{padding:6px 10px; font-size:.88rem}
+.btn:disabled{opacity:.5; cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+.field-head{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:12px}
+.stats{color:var(--muted); font-size:.92rem}
+.stats b{color:var(--ink)}
+.status{display:flex; align-items:center; gap:8px; font-size:.92rem; color:var(--muted); min-height:1.5em}
+.status.err{color:var(--danger)}
+.spinner{width:14px; height:14px; border-radius:50%; border:2px solid var(--line); border-top-color:var(--accent); animation:spin .8s linear infinite; display:none}
+.busy .spinner{display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pinwrap{position:relative; background:var(--bg); border-radius:12px; padding:14px; display:flex; justify-content:center}
+#pins{display:block; max-width:100%}
+.empty{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--muted); padding:20px; pointer-events:none}
+.legend{display:flex; gap:18px; align-items:center; margin-top:10px; color:var(--muted); font-size:.88rem; flex-wrap:wrap}
+.legend .dot{display:inline-block; width:12px; height:12px; border-radius:50%; vertical-align:-2px; margin-right:6px; border:1px solid var(--line)}
+.steps{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px}
+.steps figure{margin:0}
+.steps img{width:100%; aspect-ratio:1; object-fit:contain; background:var(--bg); border-radius:10px; border:1px solid var(--line); image-rendering:auto}
+.steps img.pixel{image-rendering:pixelated}
+.steps figcaption{font-size:.85rem; color:var(--muted); margin-top:4px}
+.code-head{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px}
+.code-actions{display:flex; gap:8px; flex-wrap:wrap}
+.codebox{background:var(--code-bg); border:1px solid var(--line); border-radius:10px; overflow:auto; max-height:420px}
+pre#code{margin:0; padding:14px 16px; font-family:"JetBrains Mono",ui-monospace,Consolas,monospace; font-size:12.5px; line-height:1.6; white-space:pre}
+.tk-com{color:var(--code-com)} .tk-kw{color:var(--code-kw)} .tk-num{color:var(--code-num)}
+select{width:100%; font:inherit; color:var(--ink); background:var(--code-bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px}
+.ard-row{display:flex; gap:8px; align-items:center}
+.ard-row > :first-child{flex:1; min-width:0}
+.ard-msg{font-size:.85rem; color:var(--muted); margin-top:4px}
+.ard-msg.ok{color:var(--code-num)} .ard-msg.err{color:var(--danger)}
+.ard-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:4px}
+pre.ard-log{margin:12px 0 0; padding:12px; background:var(--code-bg); border:1px solid var(--line); border-radius:8px; font-family:"JetBrains Mono",ui-monospace,Consolas,monospace; font-size:12px; line-height:1.5; white-space:pre-wrap; max-height:260px; overflow:auto}
+.machine{margin-top:16px; padding-top:16px; border-top:1px solid var(--line)}
+.machine-actions{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.btn.big{padding:12px 22px; font-size:1.05rem}
+.btn.stop{border-color:var(--danger); color:var(--danger)}
+.progress{height:10px; background:var(--bg); border-radius:999px; overflow:hidden; margin-top:12px; border:1px solid var(--line)}
+.progress span{display:block; height:100%; width:0; background:var(--accent); transition:width .3s}
+.mstatus{margin-top:8px; font-size:.95rem}
+.mstatus.err{color:var(--danger)} .mstatus.ok{color:var(--code-num)}
+.toast{min-height:1.4em; font-size:.9rem; color:var(--muted); margin-top:8px}
+.toast.err{color:var(--danger)}
+@media (prefers-reduced-motion:reduce){ .spinner{animation-duration:3s} }
+
+.badge{display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; font-size:.9rem; font-weight:700; border:1px solid var(--line); background:var(--panel)}
+.badge .led{width:10px; height:10px; border-radius:50%; background:var(--socket)}
+.badge.on .led{background:#1F9D55} .badge.busy .led{background:var(--accent); animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.top-right{display:flex; gap:10px; align-items:center}
+.btn.big{padding:12px 22px; font-size:1.02rem}
+.btn.stop{border-color:var(--danger); color:var(--danger)}
+.row-actions{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.flow{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+.flow li{border:1px solid var(--line); border-radius:10px; padding:10px; text-align:center; color:var(--muted); font-weight:700; font-size:.92rem; background:var(--bg)}
+.flow li.done{border-color:var(--accent); color:var(--accent)}
+.flow li.active{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+.flow li.fail{border-color:var(--danger); color:var(--danger)}
+.progress{height:10px; background:var(--bg); border-radius:999px; overflow:hidden; border:1px solid var(--line); margin-top:12px}
+.progress span{display:block; height:100%; width:0; background:var(--accent); transition:width .4s}
+.note{font-size:.88rem; color:var(--muted); margin:8px 0 0}
+.err{color:var(--danger)} .ok{color:#1F9D55}
+.gallery{display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px}
+.gallery button{display:block; padding:0; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--bg); color:var(--ink); font:inherit; font-size:.8rem; text-align:left; cursor:pointer}
+.gallery button:hover{border-color:var(--accent)}
+.gallery img{width:100%; aspect-ratio:1; object-fit:contain; background:#fff; display:block}
+.gallery span{display:block; padding:6px 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.panel h2 + .note{margin-top:-6px}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span class="on"></span><span></span><span class="on"></span>
+        <span></span><span class="on"></span><span></span>
+        <span class="on"></span><span class="on"></span><span></span>
+      </div>
+      <div>
+        <h1>Feel2See</h1>
+        <p class="sub">Upload or draw a picture, check the pins, and send it to the machine.</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="badge" id="machineBadge" role="status"><span class="led"></span><span id="machineText">Checking machine…</span></span>
+      <button class="btn small" id="themeBtn" type="button">Theme</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <section class="panel">
+        <h2>Picture</h2>
+        <div class="tabs" role="tablist">
+          <button role="tab" id="tabUpload" aria-selected="true" type="button">Upload</button>
+          <button role="tab" id="tabDraw" aria-selected="false" type="button">Draw</button>
+        </div>
+        <div id="uploadBox">
+          <label class="drop" id="drop" tabindex="0">
+            <strong>Choose an image</strong>
+            or drop it here
+            <input type="file" id="file" accept="image/*" hidden>
+          </label>
+          <div class="thumb" id="thumb"><img id="thumbImg" alt=""><span class="name" id="thumbName"></span></div>
+        </div>
+        <div class="drawbox" id="drawBox">
+          <div class="canvaswrap">
+            <canvas id="draw" width="210" height="210" aria-label="Drawing area"></canvas>
+            <div class="pingrid" id="pinGrid"></div>
+          </div>
+          <label class="check" style="margin:8px 0 0"><input type="checkbox" id="gridToggle" checked><span>Show pin grid<small>Each square is one pin.</small></span></label>
+          <div class="tools" role="group" aria-label="Drawing tools">
+            <button type="button" class="tool" data-tool="pen" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span>Pen</span></button>
+            <button type="button" class="tool" data-tool="eraser" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20h12"/><path d="M4 15l9-9 6 6-7 7H8z"/></svg><span>Eraser</span></button>
+            <button type="button" class="tool" data-tool="line" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19L19 5"/></svg><span>Line</span></button>
+            <button type="button" class="tool" data-tool="square" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14"/></svg><span>Square</span></button>
+            <button type="button" class="tool" data-tool="rect" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10"/></svg><span>Rectangle</span></button>
+            <button type="button" class="tool" data-tool="circle" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/></svg><span>Circle</span></button>
+            <button type="button" class="tool" data-tool="triangle" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8.5 15h-17z"/></svg><span>Triangle</span></button>
+            <button type="button" class="tool" data-tool="star" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.8z"/></svg><span>Star</span></button>
+          </div>
+          <div class="field" style="margin-top:12px" id="fillField">
+            <span class="lbl" id="fillLbl">Shape style</span>
+            <div class="seg" role="group" aria-labelledby="fillLbl">
+              <button type="button" id="fillBtn" aria-pressed="true">Filled</button>
+              <button type="button" id="outlineBtn" aria-pressed="false">Outline</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="brush">Brush size: <span id="brushVal">3</span> px</label>
+            <div class="sizerow">
+              <input type="range" id="brush" min="1" max="20" step="1" value="3">
+              <div class="sizedot" aria-hidden="true"><span id="brushDot"></span></div>
+            </div>
+          </div>
+          <div class="drawtools" style="margin-top:0">
+            <button class="btn small" type="button" id="undoDraw">Undo</button>
+            <button class="btn small" type="button" id="clearDraw">Clear</button>
+          </div>
+          <div class="hint" style="margin-top:8px">Drag on the canvas to draw a shape. Press Create heightmap when your drawing is ready.</div>
+        </div>
+      
+        <div class="field" style="margin-top:14px">
+          <label for="title">Title (optional)</label>
+          <input type="text" id="title" maxlength="60" placeholder="e.g. Star for class demo">
+        </div>
+        <button class="btn primary big" type="button" id="createBtn" disabled style="width:100%">Create heightmap</button>
+        <p class="note" id="createMsg" role="status"></p>
+      </section>
+    </aside>
+
+    <main>
+      <section class="panel">
+        <div class="field-head">
+          <h2 style="margin:0">Pin preview <span id="previewName" style="font-weight:400; color:var(--muted)"></span></h2>
+          <span class="stats" id="stats"></span>
+        </div>
+        <div class="pinwrap">
+          <canvas id="pins" aria-label="Pin grid preview"></canvas>
+          <div class="empty" id="empty">Create a heightmap to see which pins will push.</div>
+        </div>
+        <div class="legend" id="legend"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="machineTitle">
+        <h2 id="machineTitle">Machine</h2>
+        <ol class="flow" id="flow">
+          <li id="f1">Connected</li>
+          <li id="f2">Processing</li>
+          <li id="f3">Completed</li>
+        </ol>
+        <div class="progress" aria-hidden="true"><span id="progBar"></span></div>
+        <p class="note" id="jobMsg" role="status">Create a heightmap, then send it to the machine.</p>
+        <div class="row-actions" style="margin-top:12px">
+          <button class="btn primary big" type="button" id="sendBtn" disabled>Send to machine</button>
+          <button class="btn stop" type="button" id="stopBtn" disabled>Stop</button>
+          <a class="btn small" id="headerLink" href="#" hidden>Download heightmap.h</a>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="galTitle">
+        <h2 id="galTitle">Recent pictures</h2>
+        <p class="note">Saved on the server. Click one to load it again.</p>
+        <div class="gallery" id="gallery" style="margin-top:10px"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+(() => {
+  const API = (window.FEEL2SEE_API || '').replace(/\/$/, '');
+  const $ = id => document.getElementById(id);
+  const S = { tab: 'upload', file: null, hasDrawing: false, rows: 21, cols: 21, levels: 5, maxmm: 60,
+              grid: null, image: null, job: null, machine: null, busy: false };
+
+  async function api(path, opts){
+    const res = await fetch(API + path, opts);
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+    return data;
+  }
+
+  // ---------- theme ----------
+  $('themeBtn').onclick = () => {
+    const r = document.documentElement;
+    const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    r.dataset.theme = dark ? 'light' : 'dark'; drawPins();
+  };
+
+  // ---------- tabs ----------
+  function setTab(t){
+    S.tab = t;
+    $('tabUpload').setAttribute('aria-selected', t === 'upload');
+    $('tabDraw').setAttribute('aria-selected', t === 'draw');
+    $('uploadBox').style.display = t === 'upload' ? '' : 'none';
+    $('drawBox').style.display = t === 'draw' ? 'block' : 'none';
+    if (t === 'draw') updateBrush();
+    updateButtons();
+  }
+  $('tabUpload').onclick = () => setTab('upload');
+  $('tabDraw').onclick = () => setTab('draw');
+
+  // ---------- upload ----------
+  const drop = $('drop');
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+  $('file').addEventListener('change', e => e.target.files[0] && pickFile(e.target.files[0]));
+  ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) pickFile(f); });
+  function pickFile(f){
+    if (!f.type.startsWith('image/')) { createMsg('That file is not an image.', true); return; }
+    S.file = f;
+    $('thumbImg').src = URL.createObjectURL(f);
+    $('thumbName').textContent = f.name;
+    $('thumb').style.display = 'flex';
+    createMsg('');
+    updateButtons();
+  }
+
+  // ---------- drawing ----------
+  const dc = $('draw'), dctx = dc.getContext('2d');
+  let tool = 'pen', filled = true, drawing = false, start = null, last = null, snapshot = null;
+  const undoStack = [];
+  dctx.fillStyle = '#fff'; dctx.fillRect(0, 0, dc.width, dc.height);
+  const brushSize = () => +$('brush').value;
+  // Low-resolution canvas: 10 canvas pixels per pin, so even a small
+  // brush covers a clear part of each pin. Strokes are kept pure black
+  // or white (no blurry gray edges).
+  const PX_PER_PIN = 10;
+  function sizeCanvas(){
+    const w = S.cols * PX_PER_PIN, h = S.rows * PX_PER_PIN;
+    if (dc.width !== w || dc.height !== h) {
+      dc.width = w; dc.height = h;
+      dctx.fillStyle = '#fff'; dctx.fillRect(0, 0, w, h);
+    }
+    $('pinGrid').style.backgroundSize = `${100 / S.cols}% ${100 / S.rows}%`;
+  }
+  sizeCanvas();
+  const rgbOf = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+  // Keep strokes crisp: every pixel the brush touched becomes pure black
+  // (or white for the eraser) or stays as it was. No gray edges.
+  function snapToStroke(hx){
+    const [cr, cg, cb] = rgbOf(hx);
+    const img = dctx.getImageData(0, 0, dc.width, dc.height), d = img.data, o = snapshot.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i] === o[i] && d[i + 1] === o[i + 1] && d[i + 2] === o[i + 2]) continue;
+      const dr = cr - o[i], dg = cg - o[i + 1], db = cb - o[i + 2];
+      const len = dr * dr + dg * dg + db * db;
+      const t = len ? ((d[i] - o[i]) * dr + (d[i + 1] - o[i + 1]) * dg + (d[i + 2] - o[i + 2]) * db) / len : 1;
+      if (t >= 0.33) { d[i] = cr; d[i + 1] = cg; d[i + 2] = cb; }
+      else { d[i] = o[i]; d[i + 1] = o[i + 1]; d[i + 2] = o[i + 2]; }
+      d[i + 3] = 255;
+    }
+    dctx.putImageData(img, 0, 0);
+  }
+
+  $('gridToggle').addEventListener('change', () => { $('pinGrid').style.display = $('gridToggle').checked ? '' : 'none'; });
+  // Snap to pixel centres so 1 px lines land exactly on pixels
+  function dpos(e){
+    const r = dc.getBoundingClientRect();
+    const x = (e.clientX - r.left) * dc.width / r.width, y = (e.clientY - r.top) * dc.height / r.height;
+    return { x: Math.floor(x) + 0.5, y: Math.floor(y) + 0.5 };
+  }
+  function stroke(a, b){
+    const c = tool === 'eraser' ? '#FFFFFF' : '#000000';
+    dctx.strokeStyle = c;
+    dctx.lineWidth = brushSize(); dctx.lineCap = 'round'; dctx.lineJoin = 'round';
+    dctx.beginPath(); dctx.moveTo(a.x, a.y); dctx.lineTo(b.x, b.y); dctx.stroke();
+    snapToStroke(c);
+  }
+  // Shapes are drawn as clean geometric paths inside the dragged box
+  function shapePath(a, b){
+    let x0 = a.x, y0 = a.y, w = b.x - a.x, h = b.y - a.y;
+    if (tool === 'square' || tool === 'circle' || tool === 'star') {
+      const side = Math.max(Math.abs(w), Math.abs(h));
+      w = Math.sign(w || 1) * side; h = Math.sign(h || 1) * side;
+    }
+    const x = Math.min(x0, x0 + w), y = Math.min(y0, y0 + h), W = Math.abs(w), H = Math.abs(h);
+    dctx.beginPath();
+    if (tool === 'line') { dctx.moveTo(a.x, a.y); dctx.lineTo(b.x, b.y); return false; }
+    if (tool === 'square' || tool === 'rect') dctx.rect(x, y, W, H);
+    else if (tool === 'circle') dctx.arc(x + W / 2, y + H / 2, W / 2, 0, Math.PI * 2);
+    else if (tool === 'triangle') { dctx.moveTo(x + W / 2, y); dctx.lineTo(x + W, y + H); dctx.lineTo(x, y + H); dctx.closePath(); }
+    else if (tool === 'star') {
+      const cx = x + W / 2, cy = y + H / 2, ro = W / 2, ri = ro * 0.42;
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? ri : ro, ang = -Math.PI / 2 + i * Math.PI / 5;
+        const px = cx + r * Math.cos(ang), py = cy + r * Math.sin(ang);
+        i ? dctx.lineTo(px, py) : dctx.moveTo(px, py);
+      }
+      dctx.closePath();
+    }
+    return true;
+  }
+  function drawShape(a, b){
+    dctx.putImageData(snapshot, 0, 0);
+    dctx.lineWidth = brushSize(); dctx.lineCap = 'round'; dctx.lineJoin = tool === 'circle' ? 'round' : 'miter';
+    dctx.strokeStyle = '#000000'; dctx.fillStyle = '#000000';
+    const closed = shapePath(a, b);
+    if (closed && filled) dctx.fill(); else dctx.stroke();
+    snapToStroke('#000000');
+  }
+  const isShape = () => !['pen', 'eraser'].includes(tool);
+  dc.addEventListener('pointerdown', e => {
+    drawing = true; dc.setPointerCapture(e.pointerId);
+    snapshot = dctx.getImageData(0, 0, dc.width, dc.height);
+    undoStack.push(snapshot); if (undoStack.length > 30) undoStack.shift();
+    start = last = dpos(e);
+    if (!isShape()) stroke(last, last);
+  });
+  dc.addEventListener('pointermove', e => {
+    if (!drawing) return; const p = dpos(e);
+    if (isShape()) drawShape(start, p); else { stroke(last, p); last = p; }
+  });
+  dc.addEventListener('pointerup', e => {
+    if (!drawing) return; drawing = false;
+    if (isShape()) {
+      const p = dpos(e);
+      if (Math.hypot(p.x - start.x, p.y - start.y) < 3) { dctx.putImageData(snapshot, 0, 0); undoStack.pop(); return; }
+      drawShape(start, p);
+    }
+    S.hasDrawing = true; updateButtons();
+  });
+  dc.addEventListener('pointercancel', () => { if (drawing && snapshot) dctx.putImageData(snapshot, 0, 0); drawing = false; });
+  document.querySelectorAll('.tool').forEach(b => b.onclick = () => {
+    tool = b.dataset.tool;
+    document.querySelectorAll('.tool').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  function setFill(f){ filled = f; $('fillBtn').setAttribute('aria-pressed', f); $('outlineBtn').setAttribute('aria-pressed', !f); }
+  $('fillBtn').onclick = () => setFill(true);
+  $('outlineBtn').onclick = () => setFill(false);
+  function updateBrush(){
+    const v = brushSize(), r = dc.getBoundingClientRect();
+    const shown = Math.max(2, Math.min(36, v * (r.width ? r.width / dc.width : 1)));
+    $('brushVal').textContent = v;
+    $('brushDot').style.width = $('brushDot').style.height = shown + 'px';
+  }
+  $('brush').addEventListener('input', updateBrush);
+  function isBlank(){
+    const d = dctx.getImageData(0, 0, dc.width, dc.height).data;
+    for (let i = 0; i < d.length; i += 4) if (d[i] < 250) return false;
+    return true;
+  }
+  function undo(){
+    if (!undoStack.length) return;
+    dctx.putImageData(undoStack.pop(), 0, 0);
+    S.hasDrawing = !isBlank();
+    updateButtons();
+  }
+  $('undoDraw').onclick = undo;
+  document.addEventListener('keydown', e => {
+    if (S.tab === 'draw' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  });
+  $('clearDraw').onclick = () => {
+    undoStack.push(dctx.getImageData(0, 0, dc.width, dc.height));
+    dctx.fillStyle = '#fff'; dctx.fillRect(0, 0, dc.width, dc.height);
+    S.hasDrawing = false; updateButtons();
+  };
+
+
+  // ---------- pin preview ----------
+  const pc = $('pins'), pctx = pc.getContext('2d');
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const hex = h => { h = h.replace('#',''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); return [0,2,4].map(i => parseInt(h.substr(i, 2), 16)); };
+  const mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
+  let cell = 20;
+  // Level colors: 0 = empty socket, then shades of the theme blue up to full push
+  function levelColor(k, n){
+    if (k <= 0) return css('--pin-low');
+    const t = k / (n - 1);
+    return mix(css('--pin-low'), css('--pin-high'), 0.2 + 0.8 * t);
+  }
+  const fmtMm = v => (Math.round(v * 10) / 10).toString();
+  function renderLegend(){
+    const n = S.levels, step = S.maxmm / (n - 1);
+    $('legend').innerHTML = [...Array(n).keys()].map(k =>
+      `<span><span class="dot" style="background:${levelColor(k, n)}"></span>${fmtMm(k * step)} mm</span>`
+    ).join('');
+  }
+  function drawPins(){
+    const { rows, cols } = S, n = S.levels, grid = S.grid || new Array(rows * cols).fill(0);
+    const wrapW = pc.parentElement.clientWidth - 28;
+    cell = Math.max(8, Math.min(34, Math.floor(Math.min(wrapW / cols, 620 / rows))));
+    const W = cell * cols, H = cell * rows, dpr = devicePixelRatio || 1;
+    pc.width = W * dpr; pc.height = H * dpr; pc.style.width = W + 'px'; pc.style.height = H + 'px';
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0); pctx.clearRect(0, 0, W, H);
+    const socket = css('--socket'), line = css('--line');
+    const colors = [...Array(n).keys()].map(k => levelColor(k, n));
+    let pushed = 0, full = 0;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const v = grid[r * cols + c] || 0;
+      const k = Math.round(v / 255 * (n - 1)), t = k / (n - 1);
+      if (v > 0) pushed++;
+      if (k === n - 1) full++;
+      const cx = c * cell + cell / 2, cy = r * cell + cell / 2, rad = cell * 0.36, lift = t * cell * 0.12;
+      pctx.beginPath(); pctx.arc(cx, cy, rad + cell * 0.06, 0, Math.PI * 2); pctx.fillStyle = socket; pctx.fill();
+      if (t > 0) { pctx.beginPath(); pctx.arc(cx + lift * 0.5, cy + lift, rad, 0, Math.PI * 2); pctx.fillStyle = 'rgba(0,0,0,0.25)'; pctx.fill(); }
+      pctx.beginPath(); pctx.arc(cx, cy - lift * 0.4, rad * (0.82 + 0.18 * t), 0, Math.PI * 2);
+      pctx.fillStyle = colors[k]; pctx.fill();
+      pctx.lineWidth = 1; pctx.strokeStyle = line; pctx.stroke();
+    }
+    $('empty').style.display = S.grid ? 'none' : 'flex';
+    $('stats').innerHTML = S.grid ? `<b>${pushed}</b> pins push · <b>${full}</b> at full ${fmtMm(S.maxmm)} mm` : '';
+    renderLegend();
+  }
+
+  new ResizeObserver(drawPins).observe(pc.parentElement);
+
+
+  // ---------- create heightmap ----------
+  function createMsg(t, isErr){ $('createMsg').textContent = t; $('createMsg').className = 'note' + (isErr ? ' err' : ''); }
+  function updateButtons(){
+    const ready = S.tab === 'draw' ? S.hasDrawing : !!S.file;
+    $('createBtn').disabled = !ready || S.busy;
+    const active = S.job && ['queued','sent','loading','drawing'].includes(S.job.status);
+    $('sendBtn').disabled = !S.image || active;
+    $('stopBtn').disabled = !active;
+  }
+
+  // Photos are converted to PNG/JPEG in the browser: smaller uploads, and
+  // formats like AVIF/HEIC become something the server can always read.
+  async function prepareFile(f){
+    const simple = /^image\/(png|jpeg)$/.test(f.type) && f.size < 6 * 1024 * 1024;
+    if (simple) return { blob: f, name: f.name };
+    try {
+      const bmp = await createImageBitmap(f);
+      const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      const jpeg = /jpe?g/i.test(f.type);
+      const blob = await new Promise(r => c.toBlob(r, jpeg ? 'image/jpeg' : 'image/png', 0.92));
+      return { blob, name: f.name.replace(/\.[^.]+$/, '') + (jpeg ? '.jpg' : '.png') };
+    } catch (e) { return { blob: f, name: f.name }; }
+  }
+
+  $('createBtn').onclick = async () => {
+    S.busy = true; updateButtons();
+    createMsg('Uploading and processing…');
+    try {
+      let pic;
+      if (S.tab === 'draw') pic = { blob: await new Promise(r => dc.toBlob(r, 'image/png')), name: 'drawing.png' };
+      else pic = await prepareFile(S.file);
+      const fd = new FormData();
+      fd.append('image', pic.blob, pic.name);
+      fd.append('source', S.tab === 'draw' ? 'draw' : 'upload');
+      fd.append('title', $('title').value);
+      const img = await api('/api/images', { method: 'POST', body: fd });
+      showImage(img);
+      createMsg('Heightmap ready. Check the pins, then press Send to machine.');
+      loadGallery();
+    } catch (e) { createMsg(e.message, true); }
+    S.busy = false; updateButtons();
+  };
+
+  function showImage(img){
+    S.image = img; S.grid = img.grid.flat();
+    S.rows = img.rows; S.cols = img.cols; S.levels = img.levels; S.maxmm = img.max_mm;
+    $('previewName').textContent = img.title ? `· ${img.title}` : `· ${img.filename}`;
+    $('headerLink').href = API + `/api/images/${img.id}/heightmap.h`; $('headerLink').hidden = false;
+    drawPins(); updateButtons();
+  }
+
+  // ---------- machine + jobs ----------
+  function setFlow(states){ ['f1','f2','f3'].forEach((id, i) => $(id).className = states[i] || ''); }
+  function jobMsg(t, cls){ $('jobMsg').textContent = t; $('jobMsg').className = 'note' + (cls ? ' ' + cls : ''); }
+
+  function renderMachine(m){
+    S.machine = m;
+    const b = $('machineBadge');
+    b.className = 'badge' + (m.arduino_connected ? (m.state === 'drawing' || m.state === 'loading' ? ' busy' : ' on') : '');
+    $('machineText').textContent = !m.agent_online ? 'Machine offline'
+      : !m.arduino_connected ? 'Agent online · Arduino not connected'
+      : m.state === 'drawing' ? 'Machine processing' : m.state === 'loading' ? 'Loading heightmap' : 'Machine connected' + (m.simulated ? ' (simulated)' : m.device === 'esp32' ? ' (WiFi)' : '');
+  }
+
+  function renderJob(){
+    const j = S.job, m = S.machine || {};
+    const connected = m.arduino_connected ? 'done' : '';
+    if (!j) { setFlow([connected]); $('progBar').style.width = '0'; updateButtons(); return; }
+    const pct = j.rows ? Math.round(j.row / j.rows * 100) : 0;
+    $('progBar').style.width = (j.status === 'completed' ? 100 : pct) + '%';
+    switch (j.status) {
+      case 'queued':
+        setFlow([connected]);
+        jobMsg(m.arduino_connected ? 'Waiting for the machine to pick it up…'
+          : 'Queued. The machine is offline: turn it on and wait until the ESP32 light stays on. It will draw as soon as it is ready.');
+        break;
+      case 'sent': case 'loading':
+        setFlow(['done', 'active']); jobMsg('Sending the heightmap to the Arduino…'); break;
+      case 'drawing':
+        setFlow(['done', 'active']); jobMsg(`Drawing… row ${j.row} of ${j.rows} (${pct}%)`); break;
+      case 'completed':
+        setFlow(['done', 'done', 'done']); jobMsg('Completed. The picture is on the pins.', 'ok'); break;
+      case 'stopped': case 'cancelled':
+        setFlow(['done', 'fail']); jobMsg(j.status === 'stopped' ? 'Stopped.' : 'Cancelled.'); break;
+      case 'failed':
+        setFlow(['done', 'fail']); jobMsg('Failed: ' + (j.message || 'unknown error'), 'err'); break;
+    }
+    updateButtons();
+  }
+
+  $('sendBtn').onclick = async () => {
+    if (!S.image) return;
+    try {
+      const d = await api('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image_id: S.image.id }) });
+      S.job = d.job; renderMachine(d.machine); renderJob();
+    } catch (e) { jobMsg(e.message, 'err'); }
+  };
+  $('stopBtn').onclick = async () => {
+    if (!S.job) return;
+    try { const d = await api(`/api/jobs/${S.job.id}/stop`, { method: 'POST' }); S.job = d.job; renderJob(); }
+    catch (e) { jobMsg(e.message, 'err'); }
+  };
+
+  async function poll(){
+    try {
+      if (S.job && !['completed','failed','stopped','cancelled'].includes(S.job.status)) {
+        const d = await api(`/api/jobs/${S.job.id}`); S.job = d.job; renderMachine(d.machine);
+      } else {
+        const d = await api('/api/status'); renderMachine(d.machine);
+      }
+      renderJob();
+    } catch (e) {
+      $('machineText').textContent = 'Server not reachable'; $('machineBadge').className = 'badge';
+    }
+    setTimeout(poll, S.job && ['sent','loading','drawing','queued'].includes(S.job.status) ? 1500 : 4000);
+  }
+
+  // ---------- gallery ----------
+  async function loadGallery(){
+    try {
+      const d = await api('/api/images?limit=18');
+      $('gallery').innerHTML = d.images.map(x => `
+        <button type="button" data-id="${x.id}" title="${(x.title || x.filename || '').replace(/"/g, '&quot;')}">
+          <img src="${API}/api/images/${x.id}/file" alt="" loading="lazy">
+          <span>${(x.title || x.filename || '').replace(/</g, '&lt;')}</span>
+        </button>`).join('') || '<p class="note">No pictures yet.</p>';
+      $('gallery').querySelectorAll('button').forEach(b => b.onclick = async () => {
+        try { showImage(await api(`/api/images/${b.dataset.id}`)); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        catch (e) { createMsg(e.message, true); }
+      });
+    } catch (e) { $('gallery').innerHTML = '<p class="note err">Could not load pictures from the server.</p>'; }
+  }
+
+  updateBrush();
+  drawPins();
+  updateButtons();
+  loadGallery();
+  poll();
+})();
+</script>
+</body>
+</html>

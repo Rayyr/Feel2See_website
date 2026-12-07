@@ -1,0 +1,6 @@
+flask
+gunicorn
+python-dotenv
+numpy
+pillow
+opencv-contrib-python-headless
