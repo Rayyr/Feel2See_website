@@ -423,6 +423,7 @@ void scanWifi() {
   scanOptions = "";
   for (int i = 0; i < n && i < 20; i++) {
     String name = WiFi.SSID(i);
+    if (name == SETUP_AP_NAME) continue;
     if (name.length() == 0 || scanOptions.indexOf("\"" + htmlEscape(name) + "\"") >= 0) continue;
     scanOptions += "<option value=\"" + htmlEscape(name) + "\">";
   }
@@ -442,7 +443,7 @@ small{color:#5B6876}a{color:#1F5FD1}</style></head><body><div class="card">)HTML
 void pageRoot() {
   portalLastUse = millis();
   String h = FPSTR(PAGE_HEAD);
-  h += "<h1>Feel2See setup</h1><p>Choose the WiFi the machine should use.</p>";
+  h += "<h1>Feel2See setup</h1><p>Choose the WiFi the machine should use: your router or a phone hotspot (2.4 GHz), not Feel2See-Setup.</p>";
   h += "<form method='POST' action='/save'>";
   h += "<label>WiFi name</label><input name='ssid' list='nets' required value=\"" + htmlEscape(cfgSsid) + "\">";
   h += "<datalist id='nets'>" + scanOptions + "</datalist>";
@@ -469,6 +470,7 @@ void pageSave() {
 
   String err;
   if (ssid.length() == 0) err = "Enter the WiFi name.";
+  else if (ssid == SETUP_AP_NAME) err = "Feel2See-Setup is this machine's own setup network. Enter your router's or phone hotspot's WiFi name.";
   else if (!server.startsWith("http://") && !server.startsWith("https://")) err = "Server address must start with https:// or http://";
   else if (token.length() == 0) err = "Enter the agent token.";
   if (err.length()) {
@@ -487,6 +489,8 @@ void pageSave() {
 void startPortal(const char *why) {
   Serial.printf("[setup] %s -> opening WiFi '%s' (password '%s'), page at 192.168.4.1\n",
                 why, SETUP_AP_NAME, SETUP_AP_PASS);
+  WiFi.disconnect(true);                         // stop the failed attempt first
+  delay(300);
   WiFi.mode(WIFI_AP_STA);
   WiFi.softAP(SETUP_AP_NAME, SETUP_AP_PASS);
   delay(200);
@@ -500,7 +504,8 @@ void startPortal(const char *why) {
   portalOn = true;
   portalStarted = portalLastUse = millis();
   ledMode = LED_SETUP;
-  if (cfgSsid.length()) WiFi.begin(cfgSsid.c_str(), cfgPass.c_str());   // keep trying in the background
+  if (cfgSsid.length() && cfgSsid != SETUP_AP_NAME)
+    WiFi.begin(cfgSsid.c_str(), cfgPass.c_str());   // keep trying in the background
 }
 
 void stopPortal() {
@@ -530,7 +535,7 @@ void portalLoop() {
 // WIFI
 // =====================================================================
 bool connectWifi(uint32_t timeoutMs) {
-  if (cfgSsid.length() == 0) return false;
+  if (cfgSsid.length() == 0 || cfgSsid == SETUP_AP_NAME) return false;
   Serial.printf("[wifi] connecting to '%s'", cfgSsid.c_str());
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
