@@ -45,7 +45,7 @@ from image_processor import process_image   # noqa: E402
 GRID_ROWS = 21
 GRID_COLS = 21
 MAX_HEIGHT_MM = 60.0
-LEVELS = 5                    # photos: 0 / 15 / 30 / 45 / 60 mm
+LEVELS = 4                    # photos: 0 / 20 / 40 / 60 mm = machine 0 / 2 / 4 / 6 cm
 INVERT_HEIGHTS = True         # darker color -> longer push
 FLIP_HORIZONTAL = False
 REMOVE_BACKGROUND = False
